@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS announcements (
   audience       TEXT NOT NULL CHECK (
     audience IN ('all', 'students', 'parents', 'teachers')
   ),
+  class_name     TEXT,
   title          TEXT NOT NULL,
   body           TEXT,
   created_by     INT REFERENCES users(id) ON DELETE SET NULL,
