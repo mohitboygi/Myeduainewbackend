@@ -1,5 +1,11 @@
 // MyEduAI backend - Node/Express + PostgreSQL. Built for Mohit Corporation.
-require('dotenv').config();
+const IS_CLOUDFLARE_WORKER =
+  typeof navigator !== 'undefined' &&
+  /Cloudflare-Workers/i.test(navigator.userAgent || '');
+
+if (!IS_CLOUDFLARE_WORKER) {
+  require('dotenv').config();
+}
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
