@@ -1,4 +1,4 @@
-MyEduAI PostgreSQL schema (runs automatically on server start, safe to re-run)
+-- MyEduAI PostgreSQL schema (runs automatically on server start, safe to re-run)
 
 CREATE TABLE IF NOT EXISTS institutions (
   id           SERIAL PRIMARY KEY,
@@ -104,6 +104,40 @@ CREATE TABLE IF NOT EXISTS documents (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- MCQ question bank (loaded from content/mcq.json when that file exists) and questions teachers add for their own institute
+CREATE TABLE IF NOT EXISTS mcq_subjects (
+  subject   TEXT PRIMARY KEY,
+  min_class INT,
+  sort      INT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS mcq_chapters (
+  chapter TEXT PRIMARY KEY,
+  subject TEXT NOT NULL REFERENCES mcq_subjects(subject) ON DELETE CASCADE,
+  sort    INT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS mcq_questions (
+  id       SERIAL PRIMARY KEY,
+  chapter  TEXT NOT NULL REFERENCES mcq_chapters(chapter) ON DELETE CASCADE,
+  qid      INT,
+  question TEXT NOT NULL,
+  options  JSONB NOT NULL,
+  answer   INT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mcq_questions_chapter ON mcq_questions (chapter);
+CREATE TABLE IF NOT EXISTS inst_mcq (
+  id             SERIAL PRIMARY KEY,
+  institution_id INT NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+  std            INT,
+  subject        TEXT,
+  chapter        TEXT NOT NULL,
+  question       TEXT NOT NULL,
+  options        JSONB NOT NULL,
+  answer         INT NOT NULL,
+  class_name     TEXT,
+  created_by     INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ===== Security and legal tables (safe to run again) =====
 -- shared counters for rate limiting and login lockout
 CREATE TABLE IF NOT EXISTS rate_hits (
@@ -197,3 +231,18 @@ ALTER TABLE privacy_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE grievance_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cookie_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE legal_audit_log ENABLE ROW LEVEL SECURITY;
+
+-- who downloaded school/tuition data as CSV, when (written by /api/export)
+CREATE TABLE IF NOT EXISTS data_export_log (
+  id             SERIAL PRIMARY KEY,
+  institution_id INT,
+  user_id        INT,
+  user_name      TEXT,
+  role           TEXT,
+  kinds          TEXT,
+  row_count      INT,
+  ip             TEXT,
+  user_agent     TEXT,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE data_export_log ENABLE ROW LEVEL SECURITY;
